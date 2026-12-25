@@ -1,6 +1,8 @@
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* WhatsApp number that receives quote requests (Soufiane, 2026-12-24) */
 const WHATSAPP_NUMBER='212705008826';
+/* Web address of the leads sheet script (07-WEBSITE/leads-sheet/Code.gs). Requests are saved only from the live site. */
+const LEADS_URL='https://script.google.com/macros/s/AKfycbwUyjq9z9fzThOXJg8KTGbJE2KNbZDU2yPzuT4HRQZB5IYff0_kjmnbLmBQo3AY9vUfyA/exec';
 
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 let language='fr', step=1;
@@ -21,10 +23,15 @@ function valid(id){for(const el of $$(id+' input,'+id+' select,'+id+' textarea')
 $('#next').onclick=()=>{if(valid('#step1')){showStep(2);$('#name').focus({preventScroll:true});$('#form').scrollIntoView({block:'center',behavior:'smooth'})}};
 $('#back').onclick=()=>{showStep(1);$('#service').focus({preventScroll:true})};
 $$('.pick').forEach(b=>b.onclick=()=>{showStep(1);$('#service').value=b.dataset.service;$('#devis').scrollIntoView({behavior:reduce?'auto':'smooth'});setTimeout(()=>$('#area').focus({preventScroll:true}),500)});
-function waMessage(){const v=id=>{const el=$(id);if(!el)return '';return el.tagName==='SELECT'?(el.value?el.selectedOptions[0].dataset.fr||el.selectedOptions[0].textContent:''):el.value.trim()};
- const lines=['Bonjour Bahia Clean, je souhaite un devis.','Type d’espace : '+v('#service'),'Quartier : '+v('#area'),v('#size')&&'Surface : '+v('#size'),v('#frequency')&&'Fréquence : '+v('#frequency'),v('#condition')&&'Type de nettoyage : '+v('#condition'),v('#details')&&'Précisions : '+v('#details'),'Nom : '+v('#name'),'Téléphone : '+v('#phone'),'Contact préféré : '+v('#contact')];
+const v=id=>{const el=$(id);if(!el)return '';return el.tagName==='SELECT'?(el.value?el.selectedOptions[0].dataset.fr||el.selectedOptions[0].textContent:''):el.value.trim()};
+function waMessage(){const lines=['Bonjour Bahia Clean, je souhaite un devis.','Type d’espace : '+v('#service'),'Quartier : '+v('#area'),v('#size')&&'Surface : '+v('#size'),v('#frequency')&&'Fréquence : '+v('#frequency'),v('#condition')&&'Type de nettoyage : '+v('#condition'),v('#details')&&'Précisions : '+v('#details'),'Nom : '+v('#name'),'Téléphone : '+v('#phone'),'Contact préféré : '+v('#contact')];
  return lines.filter(Boolean).join('\n')}
-$('#form').onsubmit=e=>{e.preventDefault();if(step===1){$('#next').click();return}if(valid('#step2')){const wa='https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(waMessage());$('#wa-retry').href=wa;window.open(wa,'_blank','noopener');$('#form-content').hidden=true;$('#done').hidden=false;$('#form').reset();$('#done').scrollIntoView({block:'center',behavior:'smooth'})}};
+function saveLead(){if(!LEADS_URL||location.hostname!=='bahiaclean.ma')return;
+ const q=new URLSearchParams(location.search),id='BC-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase().padEnd(4,'0');
+ let ref='';try{ref=document.referrer?new URL(document.referrer).hostname:''}catch(e){}
+ const lead={id,name:v('#name'),phone:v('#phone'),service:v('#service'),area:v('#area'),size:v('#size'),frequency:v('#frequency'),condition:v('#condition'),details:v('#details'),contact:v('#contact'),lang:language,source:q.get('utm_source')||ref||'Direct',campaign:q.get('utm_campaign')||'',website:$('#website').value};
+ try{fetch(LEADS_URL,{method:'POST',body:JSON.stringify(lead),keepalive:true}).catch(()=>{})}catch(e){}}
+$('#form').onsubmit=e=>{e.preventDefault();if(step===1){$('#next').click();return}if(valid('#step2')){saveLead();const wa='https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(waMessage());$('#wa-retry').href=wa;window.open(wa,'_blank','noopener');$('#form-content').hidden=true;$('#done').hidden=false;$('#form').reset();$('#done').scrollIntoView({block:'center',behavior:'smooth'})}};
 $('#restart').onclick=()=>{showStep(1);$('#service').focus({preventScroll:true})};
 if('IntersectionObserver' in window){const cta=$('.mobile-cta');new IntersectionObserver(entries=>cta.classList.toggle('show',!entries[0].isIntersecting),{threshold:.15}).observe($('#cinematic'));}
 
